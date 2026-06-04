@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+{% block nav_home %}active{% endblock %}
+
+{% block contents %}
+
+<div class="page-header">
+    <h4>Anasayfa</h4>
+</div>
+
+{% if user.is_authenticated %}
+<div class="compose-box">
+    {% if user.userprofile.profil_image %}
+        <img src="{{ user.userprofile.profil_image.url }}" class="avatar" alt="">
+    {% else %}
+        <div class="avatar" style="background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted);">
+            <i class="fas fa-user"></i>
+        </div>
+    {% endif %}
+
+    <div style="flex:1;">
+        <form method="post" action="" id="compose-form">
+            {% csrf_token %}
+            <textarea name="massage" id="compose-textarea" rows="2"
+                      placeholder="Neler oluyor?" maxlength="280"
+                      oninput="updateCount(this)"></textarea>
+            <div class="compose-actions">
+                <span class="char-count"><span id="char-num">0</span>/280</span>
+                <button type="submit" class="btn-post">
+                    <i class="fas fa-paper-plane me-1"></i> Paylaş
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<div id="tweet-list">
+    {% for tweet in tweets reversed %}
+    <div class="tweet-item">
+        <a href="{% url 'tweetapp:profile' %}">
+            <img src="{{ tweet.username.userprofile.profil_image.url }}" class="avatar" alt="">
+        </a>
+        <div class="tweet-body">
+            <div class="tweet-meta">
+                <span class="tweet-name">{{ tweet.username }}</span>
+                <span class="tweet-handle">@{{ tweet.username }}</span>
+                {% if tweet.username == user %}
+                <a href="{% url 'tweetapp:deletetweet' id=tweet.id %}"
+                   class="action-btn delete-btn ms-auto"
+                   onclick="return confirm('Tweeti sil?')"
+                   title="Sil">
+                    <i class="far fa-trash-alt"></i>
+                </a>
+                {% endif %}
+            </div>
+
+            <p class="tweet-text">{{ tweet.message }}</p>
+
+            <div class="tweet-actions">
+                <button class="action-btn like-btn heart-btn {% if user in tweet.likes.all %}liked{% endif %}"
+                        data-id="{{ tweet.id }}">
+                    <i class="{% if user in tweet.likes.all %}fas{% else %}far{% endif %} fa-heart heart-icon"></i>
+                    <span class="like-count">{{ tweet.total_likes }}</span>
+                </button>
+                <button class="action-btn">
+                    <i class="far fa-comment"></i>
+                    <span>Yorum</span>
+                </button>
+                <button class="action-btn">
+                    <i class="fas fa-retweet"></i>
+                    <span>RT</span>
+                </button>
+                <button class="action-btn">
+                    <i class="far fa-share-square"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <div class="icon-wrap"><i class="fas fa-wind"></i></div>
+        <h5>Buralar çok sessiz...</h5>
+        <p>İlk tweeti sen atarak sessizliği boz!</p>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+function updateCount(el) {
+    document.getElementById('char-num').textContent = el.value.length;
+}
+
+document.querySelectorAll('.heart-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+        {% if not user.is_authenticated %}
+        window.location.href = "{% url 'login' %}";
+        return;
+        {% endif %}
+
+        const id = btn.dataset.id;
+        const icon = btn.querySelector('.heart-icon');
+        const countEl = btn.querySelector('.like-count');
+
+        fetch(`/like/${id}/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.liked) {
+                icon.classList.replace('far', 'fas');
+                btn.classList.add('liked');
+            } else {
+                icon.classList.replace('fas', 'far');
+                btn.classList.remove('liked');
+            }
+            countEl.textContent = data.total_likes;
+        });
+    });
+});
+</script>
+
+{% endblock %}

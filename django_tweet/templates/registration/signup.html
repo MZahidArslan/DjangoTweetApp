@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block guest_contents %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo"><i class="fas fa-bolt" style="color:white;"></i></div>
+        <h2>Hesabını oluştur</h2>
+        <p class="subtitle">Topluluğa katılmak için sadece birkaç saniye.</p>
+
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label>{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                <div style="font-size:12px;color:#ef4444;margin-top:6px;">
+                    <i class="fas fa-circle-xmark me-1"></i>{{ field.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn-auth">
+                <i class="fas fa-user-plus me-2"></i>Kayıt Ol
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Zaten hesabın var mı? <a href="{% url 'login' %}">Giriş yap →</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

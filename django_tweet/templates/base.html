@@ -1,0 +1,665 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TweetApp</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg:        #060810;
+            --surface:   #0d1117;
+            --card:      #111827;
+            --border:    rgba(255,255,255,0.07);
+            --accent:    #7c3aed;
+            --accent2:   #a855f7;
+            --glow:      rgba(124,58,237,0.35);
+            --text:      #f1f5f9;
+            --muted:     #64748b;
+            --danger:    #ef4444;
+            --like:      #ec4899;
+            --radius-sm: 10px;
+            --radius:    16px;
+            --radius-lg: 24px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Sora', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ──── GRID LAYOUT ──── */
+        .app-grid {
+            display: grid;
+            grid-template-columns: 260px 1fr 300px;
+            min-height: 100vh;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        @media (max-width: 1100px) {
+            .app-grid { grid-template-columns: 72px 1fr 260px; }
+            .sidebar-label { display: none !important; }
+            .sidebar-logo span { display: none !important; }
+            .sidebar-link { justify-content: center; padding: 14px; }
+            .sidebar-link i { margin: 0; }
+            .tweet-compose-btn { width: 48px; height: 48px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; }
+            .tweet-compose-btn span { display: none; }
+        }
+        @media (max-width: 768px) {
+            .app-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+            .sidebar { order: 2; border-top: 1px solid var(--border); border-right: none !important; position: fixed !important; bottom: 0; left: 0; right: 0; width: 100%; min-height: unset; flex-direction: row; padding: 8px 16px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); background: rgba(6,8,16,0.97); backdrop-filter: blur(20px); z-index: 1000; align-items: center; }
+            .sidebar-label { display: none !important; }
+            .sidebar-logo { display: none; }
+            .sidebar-bottom { display: none; }
+            .sidebar-link { flex-direction: column; flex: 1; align-items: center; padding: 10px 6px; border-radius: 12px; font-size: 11px; gap: 4px; }
+            .sidebar-link i { margin: 0; font-size: 20px; }
+            .sidebar-link .sidebar-label { display: block !important; font-size: 10px; margin-top: 2px; }
+            .tweet-compose-btn { display: none; }
+            .right-panel { display: none; }
+            .main-content { padding-bottom: 80px; }
+        }
+
+        /* ──── SIDEBAR ──── */
+        .sidebar {
+            border-right: 1px solid var(--border);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px 28px;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .sidebar-logo .logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            box-shadow: 0 0 20px var(--glow);
+        }
+        .sidebar-logo span {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .sidebar-nav { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 13px 16px;
+            border-radius: var(--radius-sm);
+            color: var(--muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 15px;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .sidebar-link:hover {
+            background: rgba(124,58,237,0.08);
+            color: var(--text);
+        }
+        .sidebar-link.active {
+            background: rgba(124,58,237,0.12);
+            color: var(--accent2);
+        }
+        .sidebar-link i {
+            font-size: 18px;
+            width: 22px;
+            text-align: center;
+        }
+
+        .tweet-compose-btn {
+            margin-top: 20px;
+            padding: 14px;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+            width: 100%;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--glow);
+            transition: all 0.25s ease;
+            text-align: center;
+        }
+        .tweet-compose-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px var(--glow);
+        }
+
+        .sidebar-bottom {
+            padding: 16px 12px;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .sidebar-bottom:hover { background: rgba(255,255,255,0.04); }
+        .sidebar-bottom img, .sidebar-bottom .avatar-placeholder {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+        }
+
+        /* ──── MAIN CONTENT ──── */
+        .main-content {
+            border-right: 1px solid var(--border);
+            min-height: 100vh;
+        }
+
+        .page-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(6,8,16,0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .page-header h4 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+        .page-header .back-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .page-header .back-btn:hover { background: rgba(255,255,255,0.07); }
+
+        /* ──── TWEET COMPOSE ──── */
+        .compose-box {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 14px;
+        }
+        .compose-box textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 17px;
+            font-family: 'Sora', sans-serif;
+            resize: none;
+            outline: none;
+            line-height: 1.5;
+            min-height: 60px;
+        }
+        .compose-box textarea::placeholder { color: var(--muted); }
+        .compose-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+            margin-top: 8px;
+        }
+        .compose-actions .char-count {
+            font-size: 13px;
+            color: var(--muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .btn-post {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 8px 22px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 12px var(--glow);
+        }
+        .btn-post:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 18px var(--glow);
+        }
+
+        /* ──── TWEET CARDS ──── */
+        .tweet-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 14px;
+            transition: background 0.15s;
+        }
+        .tweet-item:hover { background: rgba(255,255,255,0.015); }
+
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--card);
+        }
+        .avatar-sm {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .tweet-body { flex: 1; min-width: 0; }
+        .tweet-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+        .tweet-name {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text);
+            text-decoration: none;
+        }
+        .tweet-name:hover { text-decoration: underline; color: var(--text); }
+        .tweet-handle {
+            font-size: 14px;
+            color: var(--muted);
+        }
+        .tweet-text {
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text);
+            word-break: break-word;
+            margin-bottom: 12px;
+        }
+
+        /* ──── ACTIONS ──── */
+        .tweet-actions {
+            display: flex;
+            gap: 4px;
+        }
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 30px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-size: 13px;
+            font-family: 'Sora', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .action-btn:hover {
+            background: rgba(124,58,237,0.1);
+            color: var(--accent2);
+        }
+        .action-btn.like-btn:hover {
+            background: rgba(236,72,153,0.1);
+            color: var(--like);
+        }
+        .action-btn.delete-btn:hover {
+            background: rgba(239,68,68,0.1);
+            color: var(--danger);
+        }
+        .action-btn.liked {
+            color: var(--like) !important;
+        }
+        .action-btn i { font-size: 15px; }
+
+        /* ──── RIGHT PANEL ──── */
+        .right-panel {
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .search-box input {
+            width: 100%;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            color: var(--text);
+            padding: 10px 16px 10px 38px;
+            font-size: 14px;
+            font-family: 'Sora', sans-serif;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-box input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--glow);
+        }
+        .search-box input::placeholder { color: var(--muted); }
+
+        .widget-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .widget-card h6 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            letter-spacing: -0.3px;
+        }
+        .trend-item {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .trend-item:last-child { border-bottom: none; }
+        .trend-item:hover .trend-title { color: var(--accent2); }
+        .trend-category { font-size: 12px; color: var(--muted); }
+        .trend-title { font-size: 14px; font-weight: 600; color: var(--text); margin: 2px 0; transition: color 0.2s; }
+        .trend-count { font-size: 12px; color: var(--muted); }
+
+        /* ──── ALERTS ──── */
+        .flash-msg {
+            margin: 12px 20px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .flash-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #10b981; }
+        .flash-error   { background: rgba(239,68,68,0.1);  border: 1px solid rgba(239,68,68,0.3);  color: #ef4444; }
+
+        /* ──── EMPTY STATE ──── */
+        .empty-state {
+            padding: 60px 20px;
+            text-align: center;
+            color: var(--muted);
+        }
+        .empty-state .icon-wrap {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 24px;
+        }
+        .empty-state h5 { color: var(--text); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+        .empty-state p  { font-size: 14px; max-width: 260px; margin: 0 auto; }
+
+        /* ──── AUTH PAGES ──── */
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 40px 36px;
+            box-shadow: 0 0 60px rgba(124,58,237,0.08);
+        }
+        .auth-logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 24px;
+            box-shadow: 0 0 24px var(--glow);
+        }
+        .auth-card h2 {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+        .auth-card .subtitle {
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 32px;
+        }
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .form-control-custom {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            padding: 12px 16px;
+            font-size: 15px;
+            font-family: 'Sora', sans-serif;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .form-control-custom:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--glow);
+        }
+        .form-control-custom::placeholder { color: var(--muted); }
+        .btn-auth {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'Sora', sans-serif;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--glow);
+            transition: all 0.25s;
+            margin-top: 8px;
+        }
+        .btn-auth:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px var(--glow);
+        }
+        .auth-footer {
+            margin-top: 28px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--muted);
+        }
+        .auth-footer a {
+            color: var(--accent2);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .auth-footer a:hover { text-decoration: underline; }
+        .error-badge {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.25);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #ef4444;
+            margin-bottom: 20px;
+        }
+
+        /* ──── SCROLLBAR ──── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+        a { color: inherit; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div class="app-grid">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
+        <a href="{% url 'tweetapp:listtweet' %}" class="sidebar-logo">
+            <div class="logo-icon"><i class="fas fa-bolt"></i></div>
+            <span>Tweet<b>App</b></span>
+        </a>
+
+        <nav class="sidebar-nav">
+            <a href="{% url 'tweetapp:listtweet' %}" class="sidebar-link {% block nav_home %}{% endblock %}">
+                <i class="fas fa-house"></i>
+                <span class="sidebar-label">Anasayfa</span>
+            </a>
+            <a href="{% url 'tweetapp:profile' %}" class="sidebar-link {% block nav_profile %}{% endblock %}">
+                <i class="far fa-user"></i>
+                <span class="sidebar-label">Profil</span>
+            </a>
+            <a href="{% url 'tweetapp:logout' %}" class="sidebar-link">
+                <i class="fas fa-arrow-right-from-bracket"></i>
+                <span class="sidebar-label">Çıkış Yap</span>
+            </a>
+        </nav>
+
+        <button class="tweet-compose-btn" onclick="document.querySelector('textarea[name=massage]')?.focus()">
+            <i class="fas fa-pen me-2"></i>
+            <span>Paylaş</span>
+        </button>
+
+        <a href="{% url 'tweetapp:profile' %}" class="sidebar-bottom mt-3">
+            {% if user.userprofile.profil_image %}
+                <img src="{{ user.userprofile.profil_image.url }}" alt="pp">
+            {% else %}
+                <div class="avatar-placeholder"><i class="fas fa-user"></i></div>
+            {% endif %}
+            <div style="flex:1;min-width:0;">
+                <div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ user.username }}</div>
+                <div style="font-size:12px;color:var(--muted);">@{{ user.username }}</div>
+            </div>
+            <i class="fas fa-ellipsis" style="color:var(--muted);font-size:13px;"></i>
+        </a>
+    </aside>
+
+    <!-- ── MAIN ── -->
+    <main class="main-content">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash-msg {% if message.tags == 'success' %}flash-success{% else %}flash-error{% endif %}">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-circle-xmark{% endif %} me-2"></i>{{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% block contents %}{% endblock %}
+    </main>
+
+    <!-- ── RIGHT PANEL ── -->
+
+    <aside class="right-panel">
+        <div class="search-box">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="text" placeholder="Ara...">
+        </div>
+
+        <div class="widget-card">
+            <h6>🔥 Gündem</h6>
+            <div class="trend-item">
+                <div class="trend-category">Teknoloji · Türkiye</div>
+                <div class="trend-title">Yazılım Mühendisliği</div>
+                <div class="trend-count">12.4B paylaşım</div>
+            </div>
+            <div class="trend-item">
+                <div class="trend-category">Spor · Canlı</div>
+                <div class="trend-title">Derbi Heyecanı</div>
+                <div class="trend-count">54.1B paylaşım</div>
+            </div>
+            <div class="trend-item">
+                <div class="trend-category">Dünya</div>
+                <div class="trend-title">Yapay Zeka</div>
+                <div class="trend-count">8.7B paylaşım</div>
+            </div>
+        </div>
+    </aside>
+
+</div>
+{% endif %}
+
+{% block guest_contents %}{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

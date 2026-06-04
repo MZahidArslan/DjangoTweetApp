@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block contents %}
+      
+      <style>
+            .massage_active{
+                  height: 20rem !important;
+                  transition: 0.6s ;
+            }
+      </style>
+      
+      <form action="" method="post" style="width: 40rem; margin:auto ; margin-top: 1rem; color: #435663;">
+      {% csrf_token %}
+      
+       <div class="mb-3">
+                  <label for="massage" class="form-label">Massage</label>
+                  <textarea class="form-control" id="massage" name="massage" style="height: 5rem;"></textarea>
+
+      </div>
+            <button type="submit" class="btn btn-primary">Send tweet</button>
+      </form>
+
+      <script>
+            document.getElementById("massage").onclick = function() {
+              this.classList.toggle("massage_active");
+            };
+
+      </script>
+
+{% endblock  %}
